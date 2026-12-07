@@ -2,45 +2,25 @@ from sqlalchemy import (
     Column,
     Integer,
     String,
+    Boolean,
     Float,
     Date,
     Time,
-    DateTime,
-    ForeignKey,
-    Boolean
+    ForeignKey
 )
 
 from sqlalchemy.orm import relationship
-from datetime import datetime
 
 from database.connection import Base
 
 
-class User(Base):
-    __tablename__ = "users"
+class Usuario(Base):
+    __tablename__ = "usuarios"
 
     id = Column(Integer, primary_key=True)
-    nome = Column(String(150), nullable=False)
 
-    email = Column(
-        String(150),
-        unique=True,
-        nullable=False
-    )
-
-    senha = Column(String(255), nullable=False)
-
-    perfil = Column(String(50), nullable=False)
-
-    ativo = Column(
-        Boolean,
-        default=True
-    )
-
-    criado_em = Column(
-        DateTime,
-        default=datetime.utcnow
-    )
+    usuario = Column(String(100), unique=True)
+    senha = Column(String(255))
 
 
 class Cliente(Base):
@@ -48,26 +28,11 @@ class Cliente(Base):
 
     id = Column(Integer, primary_key=True)
 
-    nome = Column(
-        String(150),
-        nullable=False
-    )
+    nome = Column(String(200), nullable=False)
+    telefone = Column(String(50))
+    email = Column(String(200))
 
-    telefone = Column(String(30))
-
-    email = Column(String(150))
-
-    observacoes = Column(String(500))
-
-    criado_em = Column(
-        DateTime,
-        default=datetime.utcnow
-    )
-
-    agendamentos = relationship(
-        "Agendamento",
-        back_populates="cliente"
-    )
+    ativo = Column(Boolean, default=True)
 
 
 class Profissional(Base):
@@ -75,31 +40,12 @@ class Profissional(Base):
 
     id = Column(Integer, primary_key=True)
 
-    nome = Column(
-        String(150),
-        nullable=False
-    )
+    nome = Column(String(200), nullable=False)
+    telefone = Column(String(50))
 
-    telefone = Column(String(30))
+    especialidade = Column(String(100))
 
-    especialidade = Column(
-        String(100)
-    )
-
-    ativo = Column(
-        Boolean,
-        default=True
-    )
-
-    criado_em = Column(
-        DateTime,
-        default=datetime.utcnow
-    )
-
-    agendamentos = relationship(
-        "Agendamento",
-        back_populates="profissional"
-    )
+    ativo = Column(Boolean, default=True)
 
 
 class Servico(Base):
@@ -107,26 +53,13 @@ class Servico(Base):
 
     id = Column(Integer, primary_key=True)
 
-    nome = Column(
-        String(150),
-        nullable=False
-    )
-
-    descricao = Column(String(500))
-
-    duracao = Column(Integer)
+    descricao = Column(String(200))
 
     valor = Column(Float)
 
-    ativo = Column(
-        Boolean,
-        default=True
-    )
+    duracao = Column(Integer)
 
-    agendamentos = relationship(
-        "Agendamento",
-        back_populates="servico"
-    )
+    ativo = Column(Boolean, default=True)
 
 
 class Agendamento(Base):
@@ -153,29 +86,8 @@ class Agendamento(Base):
 
     hora = Column(Time)
 
-    status = Column(
-        String(50),
-        default="Agendado"
-    )
+    status = Column(String(50))
 
-    observacao = Column(String(500))
-
-    criado_em = Column(
-        DateTime,
-        default=datetime.utcnow
-    )
-
-    cliente = relationship(
-        "Cliente",
-        back_populates="agendamentos"
-    )
-
-    profissional = relationship(
-        "Profissional",
-        back_populates="agendamentos"
-    )
-
-    servico = relationship(
-        "Servico",
-        back_populates="agendamentos"
-    )
+    cliente = relationship("Cliente")
+    profissional = relationship("Profissional")
+    servico = relationship("Servico")
