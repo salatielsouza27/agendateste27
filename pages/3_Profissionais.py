@@ -17,44 +17,23 @@ st.title("Cadastro de Profissionais")
 # NOVO PROFISSIONAL
 # =================================
 
-with st.expander(
-    "Novo Profissional",
-    expanded=True
-):
+with st.expander("Novo Profissional", expanded=True):
 
     with st.form("novo_profissional"):
 
-        nome = st.text_input(
-            "Nome"
-        )
+        nome = st.text_input("Nome")
+        telefone = st.text_input("Telefone")
+        especialidade = st.text_input("Especialidade")
+        ativo = st.checkbox("Ativo", value=True)
 
-        telefone = st.text_input(
-            "Telefone"
-        )
-
-        especialidade = st.text_input(
-            "Especialidade"
-        )
-
-        ativo = st.checkbox(
-            "Ativo",
-            value=True
-        )
-
-        salvar = st.form_submit_button(
-            "Salvar"
-        )
+        salvar = st.form_submit_button("Salvar")
 
         if salvar:
 
-            if nome.strip() == "":
-
-                st.error(
-                    "Informe o nome"
-                )
+            if not nome.strip():
+                st.error("Informe o nome")
 
             else:
-
                 profissional = Profissional(
                     nome=nome,
                     telefone=telefone,
@@ -63,13 +42,9 @@ with st.expander(
                 )
 
                 db.add(profissional)
-
                 db.commit()
 
-                st.success(
-                    "Profissional cadastrado"
-                )
-
+                st.success("Profissional cadastrado com sucesso")
                 st.rerun()
 
 # =================================
@@ -78,20 +53,17 @@ with st.expander(
 
 st.divider()
 
-st.subheader(
-    "Profissionais Cadastrados"
-)
+st.subheader("Profissionais Cadastrados")
 
-profissionais = db.query(
-    Profissional
-).order_by(
-    Profissional.nome
-).all()
+profissionais = (
+    db.query(Profissional)
+    .order_by(Profissional.nome)
+    .all()
+)
 
 dados = []
 
 for p in profissionais:
-
     dados.append({
         "ID": p.id,
         "Nome": p.nome,
@@ -103,17 +75,12 @@ for p in profissionais:
 df = pd.DataFrame(dados)
 
 if not df.empty:
-
     st.dataframe(
         df,
         use_container_width=True
     )
-
 else:
-
-    st.info(
-        "Nenhum profissional cadastrado"
-    )
+    st.info("Nenhum profissional cadastrado")
 
 # =================================
 # EDITAR
@@ -121,29 +88,25 @@ else:
 
 st.divider()
 
-st.subheader(
-    "Editar Profissional"
-)
+st.subheader("Editar Profissional")
 
 if profissionais:
 
     profissional_id = st.selectbox(
         "Selecione o profissional",
-        options=[
-            p.id
-            for p in profissionais
-        ]
+        options=[p.id for p in profissionais],
+        format_func=lambda x: next(
+            p.nome for p in profissionais if p.id == x
+        )
     )
 
-    profissional = db.query(
-        Profissional
-    ).filter(
-        Profissional.id == profissional_id
-    ).first()
+    profissional = (
+        db.query(Profissional)
+        .filter(Profissional.id == profissional_id)
+        .first()
+    )
 
-    with st.form(
-        "editar_profissional"
-    ):
+    with st.form("editar_profissional"):
 
         nome_edit = st.text_input(
             "Nome",
@@ -165,26 +128,18 @@ if profissionais:
             value=profissional.ativo
         )
 
-        atualizar = st.form_submit_button(
-            "Atualizar"
-        )
+        atualizar = st.form_submit_button("Atualizar")
 
         if atualizar:
 
             profissional.nome = nome_edit
-
             profissional.telefone = telefone_edit
-
             profissional.especialidade = especialidade_edit
-
             profissional.ativo = ativo_edit
 
             db.commit()
 
-            st.success(
-                "Profissional atualizado"
-            )
-
+            st.success("Profissional atualizado com sucesso")
             st.rerun()
 
 # =================================
@@ -193,19 +148,17 @@ if profissionais:
 
 st.divider()
 
-st.subheader(
-    "Excluir Profissional"
-)
+st.subheader("Excluir Profissional")
 
 if profissionais:
 
     excluir_id = st.selectbox(
         "Profissional para excluir",
-        options=[
-            p.id
-            for p in profissionais
-        ],
-        key="excluir_profissional"
+        options=[p.id for p in profissionais],
+        key="excluir_profissional",
+        format_func=lambda x: next(
+            p.nome for p in profissionais if p.id == x
+        )
     )
 
     if st.button(
@@ -213,22 +166,17 @@ if profissionais:
         type="primary"
     ):
 
-        profissional = db.query(
-            Profissional
-        ).filter(
-            Profissional.id == excluir_id
-        ).first()
-
-        db.delete(
-            profissional
+        profissional = (
+            db.query(Profissional)
+            .filter(Profissional.id == excluir_id)
+            .first()
         )
 
-        db.commit()
+        if profissional:
+            db.delete(profissional)
+            db.commit()
 
-        st.success(
-            "Profissional removido"
-        )
-
-        st.rerun()
+            st.success("Profissional removido com sucesso")
+            st.rerun()
 
 db.close()
