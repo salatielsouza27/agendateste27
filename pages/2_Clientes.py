@@ -1,145 +1,59 @@
 import streamlit as st
 import pandas as pd
-import sqlite3
+
+from database.connection import SessionLocal
+from database.models import Cliente
 
 st.set_page_config(
     page_title="Clientes",
     layout="wide"
 )
 
-st.title("👥 Cadastro de Clientes")
+db = SessionLocal()
 
-conn = sqlite3.connect(
-    "beautyschedule.db",
-    check_same_thread=False
-)
+st.title("Cadastro de Clientes")
 
-cursor = conn.cursor()
+with st.form("novo_cliente"):
+    nome = st.text_input("Nome")
+    telefone = st.text_input("Telefone")
 
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS clientes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT,
-    telefone TEXT,
-    email TEXT,
-    observacoes TEXT
-)
-""")
+    salvar = st.form_submit_button("Salvar")
 
-conn.commit()
+    if salvar:
 
-# FORMULÁRIO
+        if not nome.strip():
+            st.error("Informe o nome do cliente")
 
-with st.container():
+        else:
+            cliente = Cliente(
+                nome=nome,
+                telefone=telefone,
+                ativo=True
+            )
 
-    st.subheader("Novo Cliente")
+            db.add(cliente)
+            db.commit()
 
-    col1, col2 = st.columns(2)
+            st.success("Cliente cadastrado com sucesso")
+            st.rerun()
 
-    with col1:
-        nome = st.text_input("Nome")
+clientes = db.query(Cliente).all()
 
-        telefone = st.text_input(
-            "Telefone"
-        )
+dados = []
 
-    with col2:
-
-        email = st.text_input(
-            "E-mail"
-        )
-
-    observacoes = st.text_area(
-        "Observações"
+for c in clientes:
+    dados.append(
+        {
+            "ID": c.id,
+            "Nome": c.nome,
+            "Telefone": c.telefone
+        }
     )
 
-    if st.button(
-        "Salvar Cliente"
-    ):
-
-        cursor.execute(
-            """
-            INSERT INTO clientes
-            (
-                nome,
-                telefone,
-                email,
-                observacoes
-            )
-            VALUES (?, ?, ?, ?)
-            """,
-            (
-                nome,
-                telefone,
-                email,
-                observacoes
-            )
-        )
-
-        conn.commit()
-
-        st.success(
-            "Cliente salvo com sucesso"
-        )
-
-        st.rerun()
-
-st.divider()
-
-# TABELA
-
-st.subheader(
-    "Clientes Cadastrados"
-)
-
-df = pd.read_sql_query(
-    """
-    SELECT
-    id,
-    nome,
-    telefone,
-    email,
-    observacoes
-    FROM clientes
-    ORDER BY id DESC
-    """,
-    conn
-)
-
-st.dataframe(
-    df,
-    use_container_width=True
-)
-
-# EXCLUSÃO
-
-if len(df) > 0:
-
-    st.divider()
-
-    cliente_id = st.selectbox(
-        "Excluir Cliente",
-        df["id"]
+if dados:
+    st.dataframe(
+        pd.DataFrame(dados),
+        use_container_width=True
     )
 
-    if st.button(
-        "Excluir"
-    ):
-
-        cursor.execute(
-            """
-            DELETE FROM clientes
-            WHERE id = ?
-            """,
-            (int(cliente_id),)
-        )
-
-        conn.commit()
-
-        st.success(
-            "Cliente excluído"
-        )
-
-        st.rerun()
-
-conn.close()
+db.close()
